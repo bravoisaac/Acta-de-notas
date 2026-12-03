@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-import csv
 from decimal import Decimal
 import os
 from pathlib import Path
@@ -88,20 +87,14 @@ def patch_sheet(data: bytes, updates: dict[tuple[int, int], Decimal | str | None
     return output
 
 
-def safe_csv(value: object) -> str:
-    text = "" if value is None else str(value)
-    return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) else text
-
-
-def export_analysis(analysis: Analysis, output: Path) -> tuple[Path, Path]:
+def export_analysis(analysis: Analysis, output: Path) -> Path:
     output = output.resolve()
     if output.suffix.lower() != ".xlsx":
         raise ValueError("Guarda la copia con extensión .xlsx.")
     if output == analysis.target or output in analysis.fingerprints:
         raise ValueError("Elige otro nombre. Los Excel originales se conservan intactos.")
-    report = output.with_name(output.stem + "_reporte.csv")
-    if output.exists() or report.exists():
-        raise ValueError("Ya existe un archivo con ese nombre o su reporte. Elige un nombre nuevo.")
+    if output.exists():
+        raise ValueError("Ya existe un archivo con ese nombre. Elige un nombre nuevo.")
     if not output.parent.is_dir():
         raise ValueError("La carpeta de salida no existe.")
     analysis.validate_unchanged()
@@ -113,14 +106,11 @@ def export_analysis(analysis: Analysis, output: Path) -> tuple[Path, Path]:
             updates[item.part][item.row, item.column] = item.grade
         elif item.clear:
             updates[item.part][item.row, item.column] = None
-    temporary = []
-    created = []
+    handle, name = tempfile.mkstemp(prefix=".actas-", dir=output.parent)
+    temporary = Path(name)
+    os.close(handle)
     try:
-        for _ in range(2):
-            handle, name = tempfile.mkstemp(prefix=".actas-", dir=output.parent)
-            os.close(handle)
-            temporary.append(Path(name))
-        with ZipFile(analysis.target) as source, ZipFile(temporary[0], "w") as destination:
+        with ZipFile(analysis.target) as source, ZipFile(temporary, "w") as destination:
             destination.comment = source.comment
             for entry in source.infolist():
                 data = source.read(entry.filename)
@@ -128,37 +118,19 @@ def export_analysis(analysis: Analysis, output: Path) -> tuple[Path, Path]:
                     data = patch_sheet(data, updates[entry.filename])
                 destination.writestr(entry, data)
         # Verifica las notas realmente guardadas antes de publicar la copia.
-        saved = {sheet.part: sheet for sheet in read_xlsx(temporary[0])}
+        saved = {sheet.part: sheet for sheet in read_xlsx(temporary)}
         for part, cells in updates.items():
             for (row, col), value in cells.items():
                 cell = saved[part].rows[row][col]
                 actual = Decimal(str(cell.value)) if isinstance(value, Decimal) else cell.value
                 if actual != value or cell.formula is not None:
                     raise ValueError("No se pudo verificar una nota guardada. No se generó el acta.")
-        with temporary[1].open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.writer(stream, delimiter=";")
-            writer.writerow(["Hoja destino", "Fila", "Matrícula", "Nombre", "Estado", "Nota origen", "Acción", "Contenido anterior", "Detalle", "Archivos y celdas de origen", "Carpeta de origen"])
-            for item in analysis.results:
-                action = "Nota escrita" if item.write else "Fórmula vaciada" if item.clear else "Sin cambios"
-                writer.writerow([safe_csv(v) for v in [item.sheet, item.row, item.key, item.name, item.status,
-                                 item.grade, action, item.original, item.detail,
-                                 " / ".join(f"{s.path} · {s.sheet}!{column_name(s.column)}{s.row} = {s.raw}" for s in item.sources), analysis.folder]])
-            for warning in analysis.warnings:
-                writer.writerow(["", "", "", "", "Advertencia", "", "", "", safe_csv(warning), "", safe_csv(analysis.folder)])
         analysis.validate_unchanged()
         # En Windows rename no reemplaza archivos existentes, ni siquiera en una carrera.
-        for temp, final in zip(temporary, (output, report)):
-            if os.name == "nt":
-                os.rename(temp, final)
-            else:
-                os.link(temp, final)
-                temp.unlink()
-            created.append(final)
-        return output, report
-    except Exception:
-        for path in created:
-            path.unlink(missing_ok=True)
-        raise
+        if os.name == "nt":
+            os.rename(temporary, output)
+        else:
+            os.link(temporary, output)
+        return output
     finally:
-        for path in temporary:
-            path.unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)

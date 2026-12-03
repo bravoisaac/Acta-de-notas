@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from decimal import Decimal
-import json
 import os
 from pathlib import Path
 from queue import Empty, Queue
@@ -14,11 +13,12 @@ from tkinter import filedialog, messagebox, ttk
 from actas.excel import column_name
 from actas.export import export_analysis
 from actas.matching import Analysis, Options, analyze
+from actas.settings import load_settings, save_settings, settings_path
 from actas.ui import BG, ACCENT
 from actas.window import WindowUI, ALL, READY, MISSING, REVIEW, COMPLETE, STATUS_LABELS
 
 BASE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
-CONFIG = BASE / "config.json"
+CONFIG = settings_path()
 
 if not getattr(sys, "frozen", False) and (BASE / "runtime/tcl/tcl8.6/init.tcl").is_file():
     os.environ["TCL_LIBRARY"] = str(BASE / "runtime/tcl/tcl8.6")
@@ -58,21 +58,17 @@ class ActasApp(WindowUI, tk.Tk):
         self.search.trace_add("write", lambda *_: self._filter_rows())
         self.filter.trace_add("write", lambda *_: self._filter_rows())
         self.after(100, self._poll)
+
     def _load_config(self):
-        try:
-            config = json.loads(CONFIG.read_text(encoding="utf-8"))
-            if not isinstance(config, dict):
-                return
-            self.folder.set(config.get("folder", ""))
-            self.target.set(config.get("target", ""))
-        except (OSError, ValueError, TypeError):
-            pass
+        config = load_settings(CONFIG, BASE / "config.json")
+        self.folder.set(config.get("folder", ""))
+        self.target.set(config.get("target", ""))
 
     def _save_config(self):
         try:
-            CONFIG.write_text(json.dumps({"folder": self.folder.get(), "target": self.target.get()}, ensure_ascii=False, indent=2), encoding="utf-8")
+            save_settings(CONFIG, self.folder.get(), self.target.get())
         except OSError:
-            pass  # La app también funciona desde una carpeta de solo lectura.
+            pass  # Si no se pueden recordar las rutas, la sesión sigue funcionando.
 
     def _choose_folder(self):
         selected = filedialog.askdirectory(title="Carpeta que contiene los Excel con notas", initialdir=self.folder.get() or str(Path.home() / "Downloads"))
@@ -163,12 +159,12 @@ class ActasApp(WindowUI, tk.Tk):
                     self._set_busy(False)
                     self._show_analysis()
                 elif kind == "saved":
-                    self.output, report = payload
+                    self.output = payload
                     self._set_busy(False)
-                    self.status.set(f"Copia guardada: {self.output.name}. Reporte: {report.name}.")
+                    self.status.set(f"Acta guardada: {self.output.name}.")
                     self._set_step(2)
-                    self.guide.configure(text="Tu acta y el reporte ya están guardados", fg=ACCENT)
-                    messagebox.showinfo("Acta guardada", f"Se guardaron la copia del acta y el reporte del cruce.\n\n{self.output}\n\n{report}")
+                    self.guide.configure(text="Tu acta ya está guardada", fg=ACCENT)
+                    messagebox.showinfo("Acta guardada", f"Se guardó la copia del acta.\n\n{self.output}")
         except Empty:
             pass
         self.after(100, self._poll)
@@ -184,7 +180,7 @@ class ActasApp(WindowUI, tk.Tk):
             value.configure(text=str(count))
         self._reset_filters()
         self.warning_button.configure(text=f"Avisos ({len(a.warnings)})", state="normal" if a.warnings else "disabled")
-        self.status.set(f"Se revisaron {a.source_count} archivos de notas. Puedes guardar la copia y consultar los pendientes en el reporte.")
+        self.status.set(f"Se revisaron {a.source_count} archivos de notas. Revisa los pendientes en esta pantalla y guarda la copia del acta.")
         self.guide.configure(text=f"{ready} notas listas para guardar" if ready else "La revisión está lista", fg=ACCENT)
         self.table_summary.configure(text=f"{len(a.results)} alumnos · Coincidencia por matrícula")
         self._set_step(1)
@@ -249,7 +245,7 @@ class ActasApp(WindowUI, tk.Tk):
         initial = self.output.parent if self.output else a.target.parent
         path = filedialog.asksaveasfilename(title="Guardar una copia del acta", initialdir=str(initial), initialfile=name, defaultextension=".xlsx", filetypes=[("Libro Excel", "*.xlsx")])
         if path:
-            self.status.set("Verificando las notas y guardando tu copia del acta y su reporte…")
+            self.status.set("Verificando las notas y guardando tu copia del acta…")
             self.guide.configure(text="Estamos preparando tu acta", fg=ACCENT)
             self._run(lambda: export_analysis(a, Path(path)), "saved")
 

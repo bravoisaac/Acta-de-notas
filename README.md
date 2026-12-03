@@ -27,7 +27,7 @@ También puedes consultar el [archivo en GitHub](https://github.com/bravoisaac/A
 - Ver las notas listas, las matrículas sin coincidencia y los casos que necesitan revisión.
 - Buscar alumnos por nombre o matrícula y filtrar pulsando las tarjetas de resumen.
 - Consultar el archivo, la hoja y la celda de donde salió cada nota.
-- Guardar un acta completada y un reporte CSV con el detalle del cruce.
+- Guardar un acta completada sin archivos adicionales junto al Excel.
 
 ## Cómo usarla
 
@@ -35,7 +35,7 @@ También puedes consultar el [archivo en GitHub](https://github.com/bravoisaac/A
 2. **Busca las notas.** Pulsa **Buscar notas** y espera el resultado.
 3. **Revisa las coincidencias.** Usa el buscador o las tarjetas **Notas listas**, **Sin coincidencia** y **Necesitan revisión**. Selecciona un alumno para consultar el detalle.
 4. **Guarda tu acta.** Pulsa **Guardar acta como…** y elige un nombre nuevo.
-5. **Consulta el resultado.** Junto al acta se guarda un archivo terminado en `_reporte.csv`. Puedes abrir el Excel con **Abrir resultado**.
+5. **Consulta el resultado.** Se guarda únicamente el documento Excel. Puedes abrirlo con **Abrir resultado**; los pendientes y el origen de cada nota se consultan en la pantalla de revisión.
 
 **Atajos:** `Ctrl + F` lleva al buscador. **Limpiar** restablece la búsqueda y los filtros.
 
@@ -67,14 +67,15 @@ Si una matrícula tiene **notas diferentes**, la app la señala para revisión y
 
 ## Archivos generados
 
-Al guardar, se crean dos archivos:
+Al guardar, se crea únicamente el acta con el nombre y la ubicación que elijas:
 
 ```text
 Mi_acta_completada.xlsx
-Mi_acta_completada_reporte.csv
 ```
 
-El reporte incluye matrícula, alumno, estado, nota encontrada, contenido anterior, acción realizada y archivo/hoja/celda de origen. Los nombres de los archivos dependen del nombre que elijas al guardar.
+No se genera un reporte CSV ni se deja `config.json` en el escritorio o junto al ejecutable. Las últimas rutas usadas se recuerdan en `%LOCALAPPDATA%\ActasDeNotas\config.json`, dentro de la carpeta de datos de la aplicación.
+
+Durante la exportación se usa un archivo temporal para verificar las notas antes de guardar. Se elimina al finalizar la operación, tanto si tiene éxito como si ocurre un error.
 
 La app impide sobrescribir los originales o una salida que ya exista. Si cambias un Excel o agregas archivos después de buscar, debes volver a ejecutar la búsqueda antes de guardar.
 

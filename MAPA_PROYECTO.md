@@ -4,7 +4,7 @@
 - Proyecto inicial: carpeta vacía, sin aplicación ni convenciones previas.
 - Tecnología: Python 3.12, interfaz nativa Tkinter, xlrd para lectura de .xls y XML/ZIP de biblioteca estándar para .xlsx.
 - Entrada: `app.py`, acceso directo `Actas de notas.lnk` y ejecutable opcional generado con `build.ps1`.
-- Flujo: elegir carpeta y destino → analizar → revisar coincidencias y conflictos → guardar copia y reporte CSV.
+- Flujo: elegir carpeta y destino → analizar → revisar coincidencias y conflictos → guardar únicamente la copia Excel.
 - Componentes: selectores de archivos, filtros, tabla de revisión, resumen, exportación.
 - Servicio: `actas/excel.py` lee formatos; `actas/matching.py` normaliza matrículas y resuelve coincidencias; `actas/export.py` modifica únicamente celdas de notas.
 - Estado: análisis en memoria, invalidado al cambiar entradas u opciones. Análisis en segundo plano.
@@ -23,7 +23,7 @@
 - Estilos: colores suaves, tipografía Segoe UI, botones con foco visible y controles de al menos 36 píxeles. Distribución flexible desde 1000 × 740, con ayudas secundarias que se ocultan en ventanas de menor altura.
 - Cambios permitidos: presentación, textos de ayuda, selección y filtrado visual. No se modifican `actas/excel.py`, `actas/matching.py` ni `actas/export.py`.
 - Verificación: pruebas existentes y comprobación de interfaz, filtros y tamaños de ventana con los ejemplos originales.
-- Revisión funcional: `checks/revisar_interfaz.py` comprueba controles visibles, búsqueda en segundo plano, tarjetas de filtro, estado sin coincidencias de búsqueda, detalle, atajo de teclado, opciones, invalidación del análisis y guardado temporal con reporte. Se verificó que el original queda intacto.
+- Revisión funcional: `checks/revisar_interfaz.py` comprueba controles visibles, búsqueda en segundo plano, tarjetas de filtro, estado sin coincidencias de búsqueda, detalle, atajo de teclado, opciones, invalidación del análisis y guardado de un solo Excel. Se verificó que el original queda intacto.
 
 ## Documentación y descarga
 
@@ -31,3 +31,13 @@
 - Guía detallada: `LEEME.md`, enlazada desde el README.
 - Descarga verificada: `dist/Actas de notas.exe` existe en la rama remota `main`; el repositorio no tiene releases publicados al momento de redactar esta sección.
 - Alcance: documentación; no se modifica el funcionamiento ni se publica una nueva versión de la aplicación.
+
+## Guardado sin archivos auxiliares visibles
+
+- Objetivo: guardar únicamente el acta Excel en la ubicación elegida, sin CSV ni configuración al lado.
+- Exportación: `actas/export.py` guarda y verifica solo el `.xlsx`; conserva la escritura temporal y la protección contra sobrescritura.
+- Preferencias: `actas/settings.py` recuerda las rutas en la carpeta de datos del usuario, fuera del escritorio y de la carpeta del ejecutable. Admite lectura de la configuración local anterior.
+- Interfaz: `app.py` y `actas/window.py` informan el guardado de un solo documento y mantienen el detalle del cruce en pantalla.
+- Dependencias afectadas: pruebas de exportación y configuración, revisión de interfaz, documentación y ejecutable de distribución.
+- Originales y reglas del cruce: no se modifican.
+- Limpieza solicitada: eliminar solamente los dos archivos auxiliares del escritorio identificados por el usuario, una vez validada la nueva versión.

@@ -89,7 +89,7 @@ class WindowUI:
         stepbar = tk.Frame(main, bg=BG)
         stepbar.grid(row=1, column=0, sticky="ew", pady=(0, 10))
         self.steps = []
-        for i, (title, subtitle) in enumerate((("Elige los archivos", "Carpeta de notas y acta"), ("Revisa las coincidencias", "Notas listas y pendientes"), ("Guarda tu acta", "Una copia con su reporte"))):
+        for i, (title, subtitle) in enumerate((("Elige los archivos", "Carpeta de notas y acta"), ("Revisa las coincidencias", "Notas listas y pendientes"), ("Guarda tu acta", "Solo tu documento Excel"))):
             stepbar.columnconfigure(i, weight=1, uniform="steps")
             frame = tk.Frame(stepbar, bg=BG)
             frame.grid(row=0, column=i, sticky="ew")

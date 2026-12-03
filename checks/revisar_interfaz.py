@@ -3,7 +3,6 @@
 Ejecutar desde la carpeta del proyecto con .venv/Scripts/python.exe.
 """
 import hashlib
-import json
 from pathlib import Path
 import sys
 import tempfile
@@ -12,8 +11,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import ActasApp, CONFIG
+from app import ActasApp, BASE, CONFIG
 from actas.matching import analyze
+from actas.settings import load_settings
 from actas.window import ALL, READY, MISSING, REVIEW
 
 
@@ -36,7 +36,7 @@ def visible_bounds(app, widget):
 
 
 def main():
-    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    config = load_settings(CONFIG, BASE / "config.json")
     folder, target = Path(config["folder"]), Path(config["target"])
     original_hash = hashlib.sha256(target.read_bytes()).hexdigest()
     app = ActasApp()
@@ -52,6 +52,14 @@ def main():
             assert app.empty.winfo_ismapped()
             assert app.empty.winfo_height() >= 90, "El mensaje inicial no tiene espacio suficiente."
         print("Distribución: controles visibles en 1280x900 y 1000x740.")
+
+        with tempfile.TemporaryDirectory() as config_temp:
+            private_config = Path(config_temp) / "datos_app" / "config.json"
+            with patch("app.CONFIG", private_config):
+                app._save_config()
+            assert private_config.is_file()
+            assert list(Path(config_temp).iterdir()) == [private_config.parent]
+        print("Preferencias: rutas guardadas en datos de la app, fuera de la carpeta del acta.")
 
         with patch.object(app, "_save_config"):
             app._start_analysis()
@@ -123,12 +131,12 @@ def main():
             app._save()
             wait_until_idle(app)
             assert app.output and app.output.exists()
-            assert app.output.with_name("prueba_reporte.csv").exists()
+            assert list(Path(temp).iterdir()) == [app.output]
             assert str(app.open_button.cget("state")) == "normal"
-            assert "guardados" in app.guide.cget("text")
+            assert "guardada" in app.guide.cget("text")
         assert hashlib.sha256(target.read_bytes()).hexdigest() == original_hash
         assert not errors, f"Errores de interfaz: {errors}"
-        print("Guardado: copia y reporte verificados; original intacto; sin errores de controles.")
+        print("Guardado: solo el acta Excel; sin CSV, configuración ni temporales junto al acta; original intacto.")
         print("REVISIÓN CORRECTA")
     finally:
         app.destroy()

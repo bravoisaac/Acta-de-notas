@@ -2,12 +2,13 @@ from decimal import Decimal
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
 from actas.excel import Cell, NS, read_xlsx
-from actas.export import export_analysis, patch_sheet, safe_csv
+from actas.export import export_analysis, patch_sheet
 from actas.matching import Options, analyze, normalize_key, parse_grade
 
 
@@ -95,25 +96,28 @@ class MatchingTests(unittest.TestCase):
         self.assertFalse(result.write)
         self.assertFalse(result.clear)
 
-    def test_missing_key_missing_grade_footer_and_report(self):
+    def test_missing_key_missing_grade_footer_and_only_excel_output(self):
         self.prepare([["001", "Alumno", 5.1]], [["001", "Uno", "=1+1"], ["002", "Dos", "=1+1"], [None, "Tres", None], [None, None, "Fecha de emisión"]])
         a = analyze(self.folder, self.target)
         self.assertEqual(len(a.results), 3)
         self.assertEqual(a.results[1].status, "No encontrada")
         self.assertEqual(a.results[2].status, "Sin matrícula")
-        output, report = export_analysis(a, self.root / "salida.xlsx")
+        before = set(self.root.iterdir())
+        output = export_analysis(a, self.root / "salida.xlsx")
         rows = read_xlsx(output)[0].rows
         self.assertEqual(rows[2][3].value, 5.1)
         self.assertIsNone(rows[3][3].value)
         self.assertIsNone(rows[3][3].formula)
         self.assertEqual(rows[5][3].value, "Fecha de emisión")
-        self.assertIn("No encontrada", report.read_text(encoding="utf-8-sig"))
+        self.assertEqual(set(self.root.iterdir()) - before, {output})
+        self.assertFalse(output.with_name("salida_reporte.csv").exists())
+        self.assertFalse((self.root / "config.json").exists())
 
     def test_originals_and_unrelated_zip_parts_untouched(self):
         self.prepare([["001", "Alumno", 6.04]])
         original = self.target.read_bytes()
         a = analyze(self.folder, self.target)
-        output, _ = export_analysis(a, self.root / "salida.xlsx")
+        output = export_analysis(a, self.root / "salida.xlsx")
         self.assertEqual(self.target.read_bytes(), original)
         with ZipFile(self.target) as before, ZipFile(output) as after:
             self.assertEqual(before.namelist(), after.namelist())
@@ -125,7 +129,7 @@ class MatchingTests(unittest.TestCase):
     def test_add_missing_grade_column(self):
         self.prepare([["001", "Alumno", 6.04]])
         make_xlsx(self.target, [["NUM_MATRICULA", "NOMBRE"], ["001", "Alumno"]])
-        output, _ = export_analysis(analyze(self.folder, self.target), self.root / "salida.xlsx")
+        output = export_analysis(analyze(self.folder, self.target), self.root / "salida.xlsx")
         rows = read_xlsx(output)[0].rows
         self.assertEqual(rows[1][3].value, "NOTA DE EGRESO")
         self.assertEqual(rows[2][3].value, 6.04)
@@ -157,9 +161,23 @@ class MatchingTests(unittest.TestCase):
             export_analysis(a, output)
         self.assertEqual(output.read_bytes(), before)
 
-    def test_csv_formulas_are_text(self):
-        self.assertEqual(safe_csv("=1+1"), "'=1+1")
-        self.assertEqual(safe_csv(" +123"), "' +123")
+    def test_export_failure_cleans_temporary_files(self):
+        self.prepare([["001", "Alumno", 6.04]])
+        a = analyze(self.folder, self.target)
+        before = set(self.root.iterdir())
+        with patch("actas.export.read_xlsx", side_effect=ValueError("No se pudo verificar")):
+            with self.assertRaisesRegex(ValueError, "verificar"):
+                export_analysis(a, self.root / "salida.xlsx")
+        self.assertEqual(set(self.root.iterdir()), before)
+
+    def test_existing_old_report_is_not_modified_or_required(self):
+        self.prepare([["001", "Alumno", 6.04]])
+        report = self.root / "salida_reporte.csv"
+        report.write_text("reporte anterior", encoding="utf-8")
+        output = export_analysis(analyze(self.folder, self.target), self.root / "salida.xlsx")
+        self.assertTrue(output.exists())
+        self.assertEqual(report.read_text(encoding="utf-8"), "reporte anterior")
+        self.assertFalse(list(self.root.glob(".actas-*")))
 
     def test_patch_handles_namespaces_sparse_cells_and_styles(self):
         raw = f'<x:worksheet xmlns:x="{NS}"><x:sheetData><x:row r="2"><x:c r="A2" s="7" t="inlineStr"><x:is><x:t>clave</x:t></x:is></x:c><x:c r="C2" s="4"><x:v>5</x:v></x:c></x:row></x:sheetData></x:worksheet>'.encode()
