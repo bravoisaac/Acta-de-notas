@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+*.spec
+test-output/
+*.log
+config.json
+dist/config.json
+runtime/
