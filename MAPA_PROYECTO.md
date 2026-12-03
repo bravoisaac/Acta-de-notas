@@ -24,3 +24,10 @@
 - Cambios permitidos: presentación, textos de ayuda, selección y filtrado visual. No se modifican `actas/excel.py`, `actas/matching.py` ni `actas/export.py`.
 - Verificación: pruebas existentes y comprobación de interfaz, filtros y tamaños de ventana con los ejemplos originales.
 - Revisión funcional: `checks/revisar_interfaz.py` comprueba controles visibles, búsqueda en segundo plano, tarjetas de filtro, estado sin coincidencias de búsqueda, detalle, atajo de teclado, opciones, invalidación del análisis y guardado temporal con reporte. Se verificó que el original queda intacto.
+
+## Documentación y descarga
+
+- Entrada pública: `README.md`, con descripción, enlace directo al ejecutable disponible en `bravoisaac/Acta-de-notas`, guía breve y desarrollo.
+- Guía detallada: `LEEME.md`, enlazada desde el README.
+- Descarga verificada: `dist/Actas de notas.exe` existe en la rama remota `main`; el repositorio no tiene releases publicados al momento de redactar esta sección.
+- Alcance: documentación; no se modifica el funcionamiento ni se publica una nueva versión de la aplicación.
