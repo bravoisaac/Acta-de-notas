@@ -38,6 +38,8 @@ Abre **Opciones de búsqueda…** para ajustar el comportamiento. Los tres pasos
 
 Puedes buscar por nombre o matrícula. **Ctrl + F** lleva al buscador y **Limpiar** restablece los filtros. Las tarjetas de resumen también se pueden enfocar con Tab y activar con Enter o Espacio.
 
+**Ampliar tabla** dedica el espacio de la ventana a la lista de alumnos, ocultando las secciones superiores. La misma tabla conserva la búsqueda, los filtros, la selección y el desplazamiento. Puedes guardar y abrir el acta desde esta vista. Usa **Volver a vista normal** o **Esc** para regresar; **F11** alterna las dos vistas.
+
 No se generan reportes CSV. El estado de cada alumno, la nota y el archivo/hoja/celda de origen permanecen disponibles en la pantalla de revisión durante la sesión.
 
 ## Conservación del libro

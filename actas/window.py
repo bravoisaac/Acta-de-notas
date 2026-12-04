@@ -62,6 +62,7 @@ class WindowUI:
     def _build(self):
         self.compact_widgets = []
         self._compact = False
+        self.table_expanded = False
         self.filter.set(ALL)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
@@ -166,14 +167,19 @@ class WindowUI:
 
         table = Surface(main, padding=14)
         table.grid(row=5, column=0, sticky="nsew")
+        self.table_panel = table
+        self.table_overview = (header, stepbar, files, actions, stats)
         content = table.content
         content.columnconfigure(0, weight=1)
         content.rowconfigure(2, weight=1)
         title_row = tk.Frame(content, bg=WHITE)
         title_row.grid(row=0, column=0, sticky="ew", pady=(0, 9))
         self._label(title_row, "Revisión de notas", bold=True, size=13).pack(side="left")
+        self.expand_button = ttk.Button(title_row, text="Ampliar tabla", command=self._toggle_table_view)
+        self.expand_button.pack(side="right")
+        Tooltip(self.expand_button, "Amplía la lista con F11. Vuelve a la vista normal con el mismo botón o con Esc.")
         self.table_summary = self._label(title_row, "Primero, busca las notas de tus alumnos", fg=MUTED, size=9)
-        self.table_summary.pack(side="right")
+        self.table_summary.pack(side="right", padx=(12, 14))
 
         filters = tk.Frame(content, bg=WHITE)
         filters.grid(row=1, column=0, sticky="ew", pady=(0, 10))
@@ -251,7 +257,21 @@ class WindowUI:
         self.save_button.grid(row=0, column=2)
         feedback.bind("<Configure>", lambda e: self.status_label.configure(wraplength=max(180, e.width)))
         self.bind("<Control-f>", self._focus_search)
+        self.bind("<F11>", self._toggle_table_view)
+        self.bind("<Escape>", self._restore_table_view)
         self.bind("<Configure>", self._apply_density, add=True)
+
+    def _toggle_table_view(self, _event=None):
+        self.table_expanded = not self.table_expanded
+        for section in self.table_overview:
+            section.grid_remove() if self.table_expanded else section.grid()
+        self.expand_button.configure(text="Volver a vista normal" if self.table_expanded else "Ampliar tabla")
+        self.expand_button.focus_set()
+        return "break"
+
+    def _restore_table_view(self, _event=None):
+        if self.table_expanded:
+            return self._toggle_table_view()
 
     def _remember_compact(self, widget):
         manager = widget.winfo_manager()

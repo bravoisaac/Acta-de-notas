@@ -35,6 +35,40 @@ def visible_bounds(app, widget):
     assert top + widget.winfo_height() <= app.winfo_height() + 1, f"Control recortado verticalmente: {widget}"
 
 
+def check_table_expansion(app):
+    for size in ("1280x900", "1000x740"):
+        app.geometry(size)
+        app.update()
+        height = app.table_panel.winfo_height()
+        rows = app.tree.get_children()
+        selection = app.tree.selection()
+        query, active_filter = app.search.get(), app.filter.get()
+        app.expand_button.invoke()
+        app.update()
+        assert app.table_expanded
+        assert app.table_panel.winfo_height() > height + 150
+        assert all(not section.winfo_ismapped() for section in app.table_overview)
+        for control in (app.expand_button, app.search_entry, app.filter_combo, app.save_button, app.open_button):
+            visible_bounds(app, control)
+        assert app.tree.get_children() == rows
+        assert app.tree.selection() == selection
+        assert (app.search.get(), app.filter.get()) == (query, active_filter)
+        app.focus_force()
+        app.event_generate("<Escape>")
+        app.update()
+        assert not app.table_expanded
+        assert all(section.winfo_ismapped() for section in app.table_overview)
+        assert app.table_panel.winfo_height() == height
+        assert app.tree.get_children() == rows
+        assert app.tree.selection() == selection
+        app.event_generate("<F11>")
+        app.update()
+        assert app.table_expanded
+        app.expand_button.invoke()
+        app.update()
+        assert not app.table_expanded
+
+
 def main():
     config = load_settings(CONFIG, BASE / "config.json")
     folder, target = Path(config["folder"]), Path(config["target"])
@@ -52,6 +86,9 @@ def main():
             assert app.empty.winfo_ismapped()
             assert app.empty.winfo_height() >= 90, "El mensaje inicial no tiene espacio suficiente."
         print("Distribución: controles visibles en 1280x900 y 1000x740.")
+        check_table_expansion(app)
+        assert app.empty.winfo_ismapped()
+        print("Vista ampliada inicial: botón, F11 y Esc correctos en ambos tamaños.")
 
         with tempfile.TemporaryDirectory() as config_temp:
             private_config = Path(config_temp) / "datos_app" / "config.json"
@@ -83,6 +120,17 @@ def main():
         app._select_row()
         assert "Destino:" in app.detail.get("1.0", "end")
         assert ".xls" in app.detail.get("1.0", "end")
+        app.tree.yview_moveto(0.25)
+        app.update()
+        scroll_position = app.tree.yview()[0]
+        check_table_expansion(app)
+        assert abs(app.tree.yview()[0] - scroll_position) <= 1 / ready
+        assert app.filter.get() == READY
+        app.search.set(analysis.results[int(first)].key)
+        check_table_expansion(app)
+        assert app.tree.get_children() == (first,)
+        app.search.set("")
+        print("Tabla ampliada con datos: conserva filtro, búsqueda, selección y desplazamiento.")
         app.metrics[2][0].invoke()
         assert app.filter.get() == MISSING
         assert len(app.tree.get_children()) == missing

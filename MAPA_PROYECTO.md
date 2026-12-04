@@ -41,3 +41,14 @@
 - Dependencias afectadas: pruebas de exportación y configuración, revisión de interfaz, documentación y ejecutable de distribución.
 - Originales y reglas del cruce: no se modifican.
 - Limpieza solicitada: eliminar solamente los dos archivos auxiliares del escritorio identificados por el usuario, una vez validada la nueva versión.
+
+## Tabla ampliable
+
+- Superficie: `actas/window.py`, tabla de revisión y botones de su encabezado.
+- Comportamiento: el botón Ampliar tabla oculta las secciones superiores y dedica el espacio a la lista. Volver a vista normal o Esc restaura la distribución; F11 alterna ambas vistas.
+- Estado: se reutiliza la misma tabla, búsqueda y filtros; no se recrean filas al alternar y se conserva la selección y el desplazamiento.
+- Acciones disponibles: guardar y abrir el acta permanecen accesibles en el pie de ventana.
+- Sin cambios en lectura, cruce, exportación ni preferencias.
+- Validación: revisión de interfaz en ambos tamaños y modos, con conservación de selección, filtros y desplazamiento.
+- Empaquetado: `build.ps1` indica las rutas de Tcl/Tk locales cuando están disponibles para incluir la interfaz gráfica incluso al compilar fuera del entorno habitual. La política de Windows puede bloquear la ejecución del `.exe` sin firma; el acceso directo al código mantiene disponible la app.
+- Descarga: el README identifica la versión con tabla ampliable y usa el identificador del ejecutable en el enlace para evitar reutilizar una descarga anterior en caché.

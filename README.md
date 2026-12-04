@@ -6,9 +6,11 @@ Selecciona tus archivos, revisa las coincidencias y guarda una copia del acta co
 
 ## Descargar la app
 
-### [Descargar Actas de notas para Windows (.exe)](https://raw.githubusercontent.com/bravoisaac/Acta-de-notas/main/dist/Actas%20de%20notas.exe)
+### [Descargar la app actualizada para Windows (.exe)](https://raw.githubusercontent.com/bravoisaac/Acta-de-notas/main/dist/Actas%20de%20notas.exe?v=42bfff548b38)
 
 **Windows de 64 bits · Aproximadamente 12,2 MB · Sin instalador**
+
+Esta versión incluye **Ampliar tabla**, los atajos **F11 / Esc** y el guardado de un solo Excel, sin reportes CSV ni configuración junto al acta.
 
 1. Descarga el archivo **Actas de notas.exe**.
 2. Guárdalo en una carpeta de tu equipo donde tengas permiso de escritura.
@@ -27,6 +29,7 @@ También puedes consultar el [archivo en GitHub](https://github.com/bravoisaac/A
 - Ver las notas listas, las matrículas sin coincidencia y los casos que necesitan revisión.
 - Buscar alumnos por nombre o matrícula y filtrar pulsando las tarjetas de resumen.
 - Consultar el archivo, la hoja y la celda de donde salió cada nota.
+- Ampliar la tabla para ver más alumnos, conservando la búsqueda, los filtros y la selección.
 - Guardar un acta completada sin archivos adicionales junto al Excel.
 
 ## Cómo usarla
@@ -37,7 +40,9 @@ También puedes consultar el [archivo en GitHub](https://github.com/bravoisaac/A
 4. **Guarda tu acta.** Pulsa **Guardar acta como…** y elige un nombre nuevo.
 5. **Consulta el resultado.** Se guarda únicamente el documento Excel. Puedes abrirlo con **Abrir resultado**; los pendientes y el origen de cada nota se consultan en la pantalla de revisión.
 
-**Atajos:** `Ctrl + F` lleva al buscador. **Limpiar** restablece la búsqueda y los filtros.
+Para ver más alumnos a la vez, pulsa **Ampliar tabla** en el encabezado de la lista. Se ocultan los controles superiores y la tabla ocupa el espacio disponible. El buscador, los filtros y los botones para guardar siguen accesibles. Pulsa **Volver a vista normal** para recuperar la pantalla completa.
+
+**Atajos:** `Ctrl + F` lleva al buscador. `F11` alterna la tabla ampliada y `Esc` vuelve a la vista normal. **Limpiar** restablece la búsqueda y los filtros.
 
 ## Excel compatibles
 
